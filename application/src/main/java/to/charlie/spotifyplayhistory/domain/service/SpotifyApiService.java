@@ -476,24 +476,42 @@ public class SpotifyApiService
   public void createPlaylistWithNameAndTracks(String name,
                                               Set<String> trackIds) throws IOException, ParseException, SpotifyWebApiException
   {
+    Playlist playlist = createPlaylist(name);
+    addTracksToPlaylist(playlist.getId(), new ArrayList<>(trackIds));
+  }
+
+  /**
+   * Creates an empty playlist with the given name in the signed in user's account.
+   */
+  public Playlist createPlaylist(String name) throws IOException, ParseException, SpotifyWebApiException
+  {
     User user = spotifyApi.getCurrentUsersProfile().build().execute();
-    String userId = user.getId();
 
-    Playlist playlist = spotifyApi.createPlaylist(userId, name).build().execute();
-    List<String> trackUris = new ArrayList<>(trackIds.size());
+    return spotifyApi.createPlaylist(user.getId(), name).build().execute();
+  }
 
-    trackIds.forEach(id -> {
-      String uri = "spotify:track:" + id;
-      trackUris.add(uri);
-    });
+  /**
+   * Adds tracks to the end of a playlist, in the order given. Spotify takes at most 100 items a
+   * request, so they are sent in chunks of 50.
+   *
+   * @return the playlist's snapshot id after the last chunk was added, or null if there was nothing to add
+   */
+  public String addTracksToPlaylist(String playlistId,
+                                  List<String> trackIds) throws IOException, ParseException, SpotifyWebApiException
+  {
+    String[] uriArray = trackIds.stream().map(id -> "spotify:track:" + id).toArray(String[]::new);
 
+    String snapshotId = null;
     int chunk = 50;
-    String[] uriArray = trackUris.toArray(new String[0]);
     for (int i = 0; i < uriArray.length; i += chunk)
     {
       String[] uriChunk = Arrays.copyOfRange(uriArray, i, Math.min(uriArray.length, i + chunk));
-      SnapshotResult snapshotResult = spotifyApi.addItemsToPlaylist(playlist.getId(), uriChunk).build().execute();
-      LOGGER.info("Created playlist {}", snapshotResult.toString());
+      SnapshotResult snapshotResult = spotifyApi.addItemsToPlaylist(playlistId, uriChunk).build().execute();
+      LOGGER.info("Added {} tracks to playlist {}, snapshot {}", uriChunk.length, playlistId,
+          snapshotResult.getSnapshotId());
+      snapshotId = snapshotResult.getSnapshotId();
     }
+
+    return snapshotId;
   }
 }

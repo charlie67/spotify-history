@@ -74,8 +74,22 @@ public class SpotifyDataSteps {
 					ORDER BY t.id
 					""";
 
+	private static final String SELECT_MANAGED_PLAYLISTS = """
+					SELECT mp.id, mp.name
+					FROM managed_playlist mp
+					ORDER BY mp.id
+					""";
+
 	@Autowired
 	private JdbcTemplate jdbcTemplate;
+
+	@Given("the following managed playlists exist:")
+	public void theFollowingManagedPlaylistsExist(final DataTable table) {
+		for (final Map<String, String> row : table.asMaps()) {
+			jdbcTemplate.update("INSERT INTO managed_playlist (id, name, created_at) VALUES (?, ?, now())",
+							row.get("id"), row.get("name"));
+		}
+	}
 
 	@Given("the following plays exist:")
 	public void theFollowingPlaysExist(final DataTable table) {
@@ -118,6 +132,11 @@ public class SpotifyDataSteps {
 	@Then("the token table should contain the following tokens:")
 	public void theTokenTableShouldContainTheFollowingTokens(final DataTable table) {
 		assertTableEventuallyMatches(SELECT_TOKENS, List.of("id", "refresh_token"), table);
+	}
+
+	@Then("the managed playlist table should contain the following playlists:")
+	public void theManagedPlaylistTableShouldContainTheFollowingPlaylists(final DataTable table) {
+		assertTableEventuallyMatches(SELECT_MANAGED_PLAYLISTS, List.of("id", "name"), table);
 	}
 
 	@Then("the {word} table should be empty")
