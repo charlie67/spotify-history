@@ -27,7 +27,7 @@ public class Hooks {
     @After
     public void resetDatabase() {
         jdbcTemplate.execute(
-                "TRUNCATE TABLE play, track, track_artists, album, artist_albums, artist, token, migration, genre RESTART IDENTITY CASCADE");
+                "TRUNCATE TABLE play, track, track_artists, album, artist_albums, artist, token, migration, genre, managed_playlist RESTART IDENTITY CASCADE");
     }
 
     /**
